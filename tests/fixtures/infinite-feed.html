@@ -542,6 +542,18 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     } : null;
   };
   window.post = (id, subreddit = "safe", extra = {}) => ({ id, subreddit, ...extra });
+  // Fills in the hover cards of the subreddits' names, as Reddit does once
+  // the pointer rests on one, with a Join of their own, and hides them
+  // again, as when it leaves.
+  window.hoverSubreddits = () => {
+    for (const preview of document.querySelectorAll(
+      'shreddit-post faceplate-hovercard[data-id="community-hover-card"] [slot="content"]'
+    )) {
+      const join = document.createElement("shreddit-join-button");
+      join.textContent = "Join";
+      preview.replaceChildren(join);
+    }
+  };
   window.appendRows = (feed, rows) => {
     for (const row of rows) {
       const article = document.createElement("article");
@@ -567,7 +579,21 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         const creditBar = document.createElement("span");
         creditBar.slot = "credit-bar";
         const source = document.createElement("span");
-        source.textContent = `r/${row.subreddit}`;
+        // The name opens the subreddit's hover card, which Reddit fills in
+        // once the pointer rests on it: see hoverSubreddits. Inline, as on
+        // Reddit, it leaves the bar on one line.
+        const hovercard = document.createElement("faceplate-hovercard");
+        hovercard.dataset.id = "community-hover-card";
+        hovercard.style.display = "inline";
+        const name = document.createElement("a");
+        name.setAttribute("data-testid", "subreddit-name");
+        name.href = `/r/${row.subreddit}/`;
+        name.textContent = `r/${row.subreddit}`;
+        const preview = document.createElement("div");
+        preview.slot = "content";
+        preview.hidden = true;
+        hovercard.append(name, preview);
+        source.append(hovercard);
         const join = document.createElement("shreddit-join-button");
         join.setAttribute("name", row.subreddit);
         join.setAttribute("data-testid", "credit-bar-join-button");

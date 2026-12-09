@@ -147,6 +147,25 @@ test("puts the Block button beside the overflow menu of a bar without Join", () 
   for (const button of page.buttons()) assert.equal(button.parentElement.className, "actions");
 });
 
+test("keeps the Block button out of the subreddit's hover card", () => {
+  // Reddit fills in the hover card of the subreddit's name, with a Join of
+  // its own, once the pointer rests on the name, and shows it only then.
+  const hovercard = '<faceplate-hovercard data-id="community-hover-card">'
+    + '<a>subreddit</a><div slot="content" hidden></div></faceplate-hovercard>';
+  const bar = (join) => usualBar(join).replace("<a>subreddit</a>", hovercard);
+  const page = loadQuickBlock({ html: feedPage({ unjoined: bar(JOIN), joined: bar("") }) });
+  for (const content of page.document.querySelectorAll('[slot="content"]')) {
+    content.append(page.document.createElement("shreddit-join-button"));
+  }
+  page.quickBlock.update();
+
+  assert.equal(page.button("unjoined").nextElementSibling.localName, "shreddit-join-button");
+  assert.equal(page.button("joined").nextElementSibling.className, "menu");
+  for (const button of page.buttons()) {
+    assert.equal(button.parentElement.className, "actions", button.dataset.subreddit);
+  }
+});
+
 test("moves the Block button before Join once a bar that was still arriving holds it", () => {
   // Reddit's pages stream in: a bar can be read before all of it is there.
   const page = loadQuickBlock({
