@@ -1596,6 +1596,11 @@ class PageTests:
             self.wait_until(lambda: self.js(buttons) == expected)
         except Exception:
             self.fail(f"expected {expected}, got {self.js(buttons)}")
+        # The subreddit's hover card, filled in with a Join of its own once
+        # the pointer has rested on the name, leaves each button in its bar.
+        self.js("hoverSubreddits()")
+        self.pause(300)
+        self.assertEqual(self.js(buttons), expected)
         # A bar that Reddit fills in later gets its button moved before Join.
         self.js("""
             const bar = document.querySelector("#t3_one [slot='credit-bar']");

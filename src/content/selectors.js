@@ -580,6 +580,10 @@ FrontFilter.SELECTORS = (() => {
       // two components are the same everywhere.
       creditBar: '[slot="credit-bar"]',
       joinButton: "shreddit-join-button",
+      // The subreddit's name in the bar opens its hover card, which Reddit
+      // fills in, with a Join of its own, once the pointer rests on the
+      // name, and hides again when it leaves.
+      hovercard: "faceplate-hovercard",
       overflowMenu: 'shreddit-async-loader[bundlename="shreddit_post_overflow_menu"]',
       // Join, notifications and the overflow menu, after Create Post; it
       // names the subreddit. The navbar's own Create button has no such

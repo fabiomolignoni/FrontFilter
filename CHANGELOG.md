@@ -2,6 +2,14 @@
 
 Notable changes to FrontFilter, newest first.
 
+## Unreleased
+
+### Fixed
+
+- A post's **Block** button no longer disappears once the pointer has
+  rested on the post's subreddit: it had moved into the subreddit's card
+  that Reddit shows then, and hid with it.
+
 ## 3.1.0 - 2026-11-24
 
 ### Added

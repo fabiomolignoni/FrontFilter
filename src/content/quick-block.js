@@ -62,13 +62,21 @@ FrontFilter.createQuickBlock = function ({ getSettings, isAllowed }) {
       .filter((bar) => bar.closest(post.localName) === post);
   }
 
+  // A card's own Join, in its credit bars: not the one in the subreddit's
+  // hover card, which shows only while the pointer is on the name.
+  function findJoin(creditBars) {
+    return creditBars
+      .flatMap((bar) => Array.from(bar.querySelectorAll(FEED.joinButton)))
+      .find((join) => !join.closest(FEED.hovercard));
+  }
+
   // Puts a card's button next to Join and the overflow menu, which Reddit
   // keeps above the card's full-size post link: before Join, wherever the
   // bar's layout holds it. A button put elsewhere moves there, as when the
   // bar was still arriving. Without Join, as for a joined subreddit, the
   // button leads the bar's last group, or comes before the overflow menu.
   function place(button, creditBars) {
-    const join = creditBars.map((bar) => bar.querySelector(FEED.joinButton)).find(Boolean);
+    const join = findJoin(creditBars);
     if (join) {
       if (button.nextElementSibling !== join) join.before(button);
       return;
