@@ -37,8 +37,8 @@ To run it from source, see [Development](#development). The
 - **Lock your settings** until a date you choose. Changes that block or hide
   more apply at once; changes that loosen your settings wait, from an hour to
   a week or until the lock ends, and can be cancelled.
-- **Block in one click**, optionally, from buttons on feed posts and
-  subreddit pages, with undo.
+- **Block in one click**, optionally, from buttons on posts and subreddit
+  pages, with undo.
 - **Export and import** your settings as JSON, with a backup of what an
   import replaces. Light, dark or system theme.
 - **In English, French, German, Italian, Portuguese (Brazil and Portugal)

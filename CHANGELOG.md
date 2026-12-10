@@ -4,6 +4,12 @@ Notable changes to FrontFilter, newest first.
 
 ## Unreleased
 
+### Added
+
+- A post's own page has a **Block** button too, beside the post's menu,
+  while the Block buttons are on. It blocks the post's subreddit, and so
+  leads to the block page, which offers to undo it.
+
 ### Fixed
 
 - A post's **Block** button no longer disappears once the pointer has

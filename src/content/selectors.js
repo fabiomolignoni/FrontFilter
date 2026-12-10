@@ -573,6 +573,9 @@ FrontFilter.SELECTORS = (() => {
       loader: 'faceplate-partial[slot="load-after"]',
       cards: 'shreddit-post, shreddit-ad-post, [data-testid="ad-container"]',
       posts: "shreddit-feed shreddit-post",
+      // A post's own page holds the post in main, before its comments and
+      // any feed of other posts.
+      pagePost: "main > shreddit-post",
       // A card's credit bar names its subreddit, then holds Join and the
       // overflow menu. Reddit lays it out in more than one way, gives some
       // visitors one layout and others another, and puts it inside the

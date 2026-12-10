@@ -1061,10 +1061,43 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     if (current) current.replaceWith(tree);
     else document.querySelector("main").append(tree);
   };
+  // The credit bar of a post's page, as Reddit renders it for a visitor
+  // logged out: on the left, the back button, the subreddit's icon, and its
+  // name, which opens its hover card, over the author's; on the right, the
+  // post's status icons and its overflow menu, with no Join.
+  const createThreadCreditBar = () => {
+    const bar = document.createElement("div");
+    bar.slot = "credit-bar";
+    bar.id = "pdp-credit-bar";
+    bar.style.cssText = "display: flex; justify-content: space-between; align-items: center";
+    const source = document.createElement("span");
+    source.style.display = "flex";
+    const icon = document.createElement("faceplate-tracker");
+    icon.setAttribute("noun", "community");
+    icon.innerHTML = '<a href="/r/test/"><span avatar>r/</span></a>';
+    const lines = document.createElement("div");
+    const hovercard = document.createElement("faceplate-hovercard");
+    hovercard.dataset.id = "community-hover-card";
+    hovercard.style.display = "inline";
+    hovercard.innerHTML = '<a href="/r/test/">r/test</a><div slot="content" hidden></div>';
+    const author = document.createElement("div");
+    author.innerHTML = '<span slot="authorName"><a href="/user/poster/">u/poster</a></span>';
+    lines.append(hovercard, author);
+    source.append(document.createElement("pdp-back-button"), icon, lines);
+    const actions = document.createElement("span");
+    actions.style.cssText = "display: flex; align-items: center";
+    const status = document.createElement("shreddit-async-loader");
+    status.setAttribute("bundlename", "status_icons");
+    const menu = document.createElement("shreddit-post-overflow-menu");
+    menu.textContent = "…";
+    actions.append(status, menu);
+    bar.append(source, actions);
+    return bar;
+  };
   // A post's page as Reddit renders it: in main, the post, the comment
   // count and sort, the comment header, and the comment tree in an anchor,
   // before other posts, which the feed stands for here.
-  window.setThreadPost = ({ nsfw = false, subredditNsfw = false, spoiler = false } = {}) => {
+  window.setThreadPost = ({ nsfw = false, subredditNsfw = false, spoiler = false, credit = false } = {}) => {
     const post = document.createElement("shreddit-post");
     post.id = "t3_thread";
     post.setAttribute("subreddit-name", "test");
@@ -1075,6 +1108,7 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     if (subredditNsfw) post.setAttribute("subreddit-nsfw", "");
     if (spoiler) post.setAttribute("spoiler", "");
     post.textContent = "Thread post";
+    if (credit) post.append(createThreadCreditBar());
     const current = document.querySelector("#t3_thread");
     if (current) {
       current.replaceWith(post);

@@ -1,6 +1,7 @@
 /**
- * Optional "Block" buttons next to the subreddit of each feed post and in a
- * subreddit's own header, beside Create Post. They add an ALL rule, which
+ * Optional "Block" buttons next to the subreddit of each feed post, of the
+ * post a post's page shows, and in a subreddit's own header, beside Create
+ * Post. They add an ALL rule, which
  * hides the subreddit's posts everywhere, and offer an undo. Settings are
  * written to storage; the usual listeners apply them.
  */
@@ -72,39 +73,51 @@ FrontFilter.createQuickBlock = function ({ getSettings, isAllowed }) {
 
   // Puts a card's button next to Join and the overflow menu, which Reddit
   // keeps above the card's full-size post link: before Join, wherever the
-  // bar's layout holds it. A button put elsewhere moves there, as when the
-  // bar was still arriving. Without Join, as for a joined subreddit, the
-  // button leads the bar's last group, or comes before the overflow menu.
+  // bar's layout holds it. Without Join, as for a joined subreddit or on a
+  // post's page, the button leads the bar's last group, or comes before the
+  // overflow menu. A button put elsewhere moves there, as when the bar was
+  // still arriving: a post's page has it in the HTML Reddit streams in.
   function place(button, creditBars) {
     const join = findJoin(creditBars);
     if (join) {
       if (button.nextElementSibling !== join) join.before(button);
       return;
     }
-    if (button.parentElement) return;
     const [creditBar] = creditBars;
+    const groups = Array.from(creditBar.children).filter((child) => child !== button);
     const menu = creditBar.querySelector(FEED.overflowMenu);
-    if (creditBar.children.length > 1) creditBar.lastElementChild.prepend(button);
-    else if (menu) menu.before(button);
-    else creditBar.prepend(button);
+    if (groups.length > 1) {
+      const group = groups.at(-1);
+      if (group.firstElementChild !== button) group.prepend(button);
+    } else if (menu) {
+      if (button.nextElementSibling !== menu) menu.before(button);
+    } else if (!button.parentElement) {
+      creditBar.prepend(button);
+    }
+  }
+
+  function updatePost(post, enabled, pageSubreddit) {
+    const creditBars = findCreditBars(post);
+    const existing = creditBars.map((bar) => bar.querySelector(`.${BUTTON_CLASS}`)).find(Boolean);
+    const name = getPostSubreddit(post);
+    if (!enabled || creditBars.length === 0 || !isBlockable(name, pageSubreddit)) {
+      existing?.remove();
+      return;
+    }
+    const current = existing?.dataset.subreddit === name;
+    if (!current) existing?.remove();
+    place(current ? existing : createButton(name), creditBars);
   }
 
   function update() {
     const enabled = getSettings().showBlockSubredditButton;
     if (!enabled && !buttonsShown) return;
     const pageSubreddit = FrontFilter.getSubredditPath(window.location.pathname)?.name || "";
-    for (const post of document.querySelectorAll(FEED.posts)) {
-      const creditBars = findCreditBars(post);
-      const existing = creditBars.map((bar) => bar.querySelector(`.${BUTTON_CLASS}`)).find(Boolean);
-      const name = getPostSubreddit(post);
-      if (!enabled || creditBars.length === 0 || !isBlockable(name, pageSubreddit)) {
-        existing?.remove();
-        continue;
-      }
-      const current = existing?.dataset.subreddit === name;
-      if (!current) existing?.remove();
-      place(current ? existing : createButton(name), creditBars);
-    }
+    for (const post of document.querySelectorAll(FEED.posts)) updatePost(post, enabled, pageSubreddit);
+    // A post's own page is one of its subreddit's pages, yet shows that
+    // post alone: its button blocks the subreddit, as the header's does,
+    // and so the page too.
+    for (const post of document.querySelectorAll(FEED.pagePost)) updatePost(post, enabled, "");
     updateHeaders(enabled);
     buttonsShown = enabled;
   }

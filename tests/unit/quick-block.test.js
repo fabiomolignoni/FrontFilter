@@ -38,6 +38,23 @@ const otherBar = (join = JOIN) => `<span slot="credit-bar" id="feed-post-credit-
   </span></span>
 </span>`;
 
+// A post's own page: the post in main, then other posts in a feed. Its
+// credit bar names the subreddit and the author on the left and, for a
+// visitor logged out, holds no Join: the post's status icons and overflow
+// menu, on the right, come after the left group once it has arrived.
+const pageBar = ({ actions = true } = {}) => `<div slot="credit-bar" id="pdp-credit-bar">
+  <span class="source"><pdp-back-button></pdp-back-button><a>subreddit</a></span>
+  ${actions ? `<span class="actions"><shreddit-async-loader bundlename="status_icons"></shreddit-async-loader>
+    <shreddit-post-overflow-menu></shreddit-post-overflow-menu></span>` : ""}
+</div>`;
+function postPage(name, { bar = pageBar(), feed = [] } = {}) {
+  return `<html><body><main>
+    <shreddit-post subreddit-prefixed-name="${name}">${bar}</shreddit-post>
+    <shreddit-feed>${feed.map((other) =>
+      `<shreddit-post subreddit-prefixed-name="r/${other}">${usualBar()}</shreddit-post>`).join("")}</shreddit-feed>
+  </main></body></html>`;
+}
+
 function loadQuickBlock({
   blockedSubreddits = [],
   url = "https://www.reddit.com/r/popular/",
@@ -193,6 +210,66 @@ test("leaves out the subreddit whose page is open", () => {
   assert.deepEqual(page.buttons().map((button) => button.dataset.subreddit), ["worldnews", "news"]);
 });
 
+test("adds a Block button to the post a post's page shows, before its status and menu", () => {
+  // The page is the subreddit's, but the post is shown alone: it gets a
+  // button, which the posts of the same subreddit after it do not.
+  const page = loadQuickBlock({
+    url: "https://www.reddit.com/r/firefox/comments/abc/title/",
+    html: postPage("r/firefox", { feed: ["firefox", "news"] }),
+  });
+  assert.deepEqual(page.buttons().map((button) => button.dataset.subreddit), ["firefox", "news"]);
+  const button = page.button("firefox");
+  assert.equal(button.parentElement.className, "actions");
+  assert.equal(button.nextElementSibling.getAttribute("bundlename"), "status_icons");
+
+  page.settings.showBlockSubredditButton = false;
+  page.quickBlock.update();
+  assert.equal(page.buttons().length, 0);
+});
+
+test("leaves out the post page of a profile or of an allowed subreddit", () => {
+  for (const [name, url] of [
+    ["u_someone", "https://www.reddit.com/user/someone/comments/abc/title/"],
+    ["r/AllowedSub", "https://www.reddit.com/r/AllowedSub/comments/abc/title/"],
+  ]) {
+    const page = loadQuickBlock({ url, html: postPage(name) });
+    assert.equal(page.buttons().length, 0, name);
+  }
+});
+
+test("puts the Block button of a post's page before Join, for a visitor who could join", () => {
+  const bar = pageBar().replace('<span class="actions">', `<span class="actions">${JOIN}`);
+  const page = loadQuickBlock({
+    url: "https://www.reddit.com/r/firefox/comments/abc/title/",
+    html: postPage("r/firefox", { bar }),
+  });
+  assert.equal(page.button("firefox").nextElementSibling.localName, "shreddit-join-button");
+});
+
+test("moves the Block button of a post's page into its bar's last group once it arrives", () => {
+  // Reddit streams in the page that holds the post, and its bar with it.
+  const page = loadQuickBlock({
+    url: "https://www.reddit.com/r/firefox/comments/abc/title/",
+    html: postPage("r/firefox", { bar: pageBar({ actions: false }) }),
+  });
+  const button = page.button("firefox");
+  const creditBar = button.parentElement;
+  assert.equal(creditBar.id, "pdp-credit-bar");
+
+  const actions = page.document.createElement("span");
+  const menu = page.document.createElement("shreddit-post-overflow-menu");
+  actions.append(menu);
+  creditBar.append(actions);
+  page.quickBlock.update();
+  assert.deepEqual(page.buttons(), [button]);
+  assert.deepEqual(actions.children, [button, menu]);
+  assert.equal(creditBar.children.includes(button), false);
+
+  // Once there, it stays.
+  page.quickBlock.update();
+  assert.deepEqual(actions.children, [button, menu]);
+});
+
 test("blocks a subreddit in ALL mode from a feed, with an undo", async () => {
   const page = loadQuickBlock({ blockedSubreddits: [{ name: "firefox", mode: "home" }] });
   page.click(page.button("news"));
@@ -244,6 +321,19 @@ test("blocking the open subreddit leaves a one-time undo for its block page", as
   assert.match(quickBlockUndo.token, /^[0-9a-f]{32}$/);
   assert.ok(quickBlockUndo.expires > before);
 
+});
+
+test("blocking from a post's page leaves a one-time undo for its block page", async () => {
+  // The post's page is one of the subreddit's, which the block hides.
+  const url = "https://www.reddit.com/r/firefox/comments/abc/title/";
+  const page = loadQuickBlock({ url, html: postPage("r/firefox") });
+  page.click(page.button("firefox"));
+  await settle();
+
+  const [{ blockedSubreddits, quickBlockUndo }] = page.writes;
+  assert.deepEqual(blockedSubreddits, [{ name: "firefox", mode: "all" }]);
+  assert.equal(quickBlockUndo.subreddit, "firefox");
+  assert.equal(page.quickBlock.takeUndo("firefox"), quickBlockUndo.token);
 });
 
 test("hands the undo token only to the redirect the block causes, once", async () => {

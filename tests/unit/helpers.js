@@ -77,7 +77,8 @@ function settle() {
 }
 
 // Compound selectors (tag, #id, .class, [name] and [name="value"]), joined
-// by descendant combinators and commas: what the pages' scripts query.
+// by descendant and child combinators and commas: what the pages' scripts
+// query.
 function matchesCompound(element, compound) {
   const parts = compound.match(/^[\w-]+|#[\w-]+|\.[\w-]+|\[[^\]]+\]/g) || [];
   if (parts.join("") !== compound) throw new Error(`Unsupported selector: ${compound}`);
@@ -94,13 +95,18 @@ function matchesCompound(element, compound) {
 
 function matchesSelector(element, selector) {
   return selector.split(",").some((complex) => {
-    const compounds = complex.trim().split(/\s+/);
-    if (!matchesCompound(element, compounds.at(-1))) return false;
-    let ancestor = element.parentElement;
-    for (const compound of compounds.slice(0, -1).reverse()) {
-      while (ancestor && !matchesCompound(ancestor, compound)) ancestor = ancestor.parentElement;
-      if (!ancestor) return false;
-      ancestor = ancestor.parentElement;
+    const tokens = complex.trim().replace(/\s*>\s*/g, " > ").split(/\s+/);
+    if (!matchesCompound(element, tokens.at(-1))) return false;
+    let current = element;
+    for (let index = tokens.length - 2; index >= 0; index -= 1) {
+      const child = tokens[index] === ">";
+      if (child) index -= 1;
+      let ancestor = current.parentElement;
+      if (!child) {
+        while (ancestor && !matchesCompound(ancestor, tokens[index])) ancestor = ancestor.parentElement;
+      }
+      if (!ancestor || !matchesCompound(ancestor, tokens[index])) return false;
+      current = ancestor;
     }
     return true;
   });
@@ -176,6 +182,7 @@ class FakeElement {
   }
 
   prepend(...nodes) {
+    for (const node of nodes) node.remove?.();
     const existing = this.children;
     this.children = [];
     this.append(...nodes);
@@ -204,6 +211,10 @@ class FakeElement {
     let element = this;
     while (element && !element.matches(selector)) element = element.parentElement;
     return element;
+  }
+
+  get firstElementChild() {
+    return this.children.find((child) => child instanceof FakeElement) || null;
   }
 
   get lastElementChild() {

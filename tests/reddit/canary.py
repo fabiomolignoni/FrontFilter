@@ -1204,6 +1204,34 @@ class CommentsTests(RedditTestCase):
             [1, True], "an untagged post or its comments were hidden",
         )
 
+    def test_block_button_joins_the_posts_credit_bar(self):
+        # The post the page shows gets a button in its own credit bar, in
+        # the group of its overflow menu, where Reddit shows a visitor
+        # logged out no Join; the subreddit's hover card holds a Join of
+        # its own, which the button stays out of. A profile's post has no
+        # subreddit to block.
+        subreddit = self.js("return document.querySelector('main > shreddit-post')?.getAttribute('subreddit-name')")
+        if not subreddit or not SUBREDDIT.fullmatch(subreddit):
+            self.skipTest(f"the post is not from a subreddit: {subreddit!r}")
+        expected = {"buttons": 1, "subreddit": subreddit.lower(), "visible": True, "inBar": True, "besideMenu": True}
+        self.configure(showBlockSubredditButton=True)
+        self.read("""
+            const post = document.querySelector("main > shreddit-post");
+            const bar = creditBar(post);
+            const buttons = Array.from(document.querySelectorAll(".frontfilter-block-subreddit"))
+              .filter((button) => post.contains(button));
+            const [button] = buttons;
+            return {
+              bar: bar && outline(bar),
+              buttons: buttons.length,
+              subreddit: button?.dataset.subreddit,
+              visible: visible(button),
+              inBar: !!bar?.contains(button) && !button.closest("faceplate-hovercard"),
+              besideMenu: !!button?.parentElement.querySelector("shreddit-post-overflow-menu"),
+            };
+        """, lambda state: isinstance(state, dict) and {key: state[key] for key in expected} == expected,
+            "the post's Block button is missing or misplaced")
+
     def test_spoilers_hide_from_post_pages(self):
         # The post and its comments stay unless it is a spoiler, and posts
         # suggested beside it hide if they show the spoiler tag.
