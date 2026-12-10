@@ -811,11 +811,14 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   };
   // Home's feeds as Reddit shows them to signed-in visitors since October
   // 2026: tabs above the feed, For You and Following, each naming its feed
-  // by a token. A click on a tab selects it in its group, which marks it
-  // as selected; the tabs then tell the feed they name, 100 ms later, and
-  // the feed reloads its posts in place, at the same address, keeping the
-  // placeholder it shows while loading. Reddit defines these components
-  // once its scripts run: with define false, a test defines them later.
+  // by a token. Reddit's page marks no tab as selected: the group of tabs
+  // marks the one its page index names once it has rendered, a microtask
+  // after it is defined. A click on a tab selects it in its group, which
+  // marks it the same way; the tabs then tell the feed they name, 100 ms
+  // later, and the feed reloads its posts in place, at the same address,
+  // keeping the placeholder it shows while loading. Reddit defines these
+  // components once its scripts run: with define false, a test defines
+  // them later.
   window.homeFeeds = { "for-you": [], following: [] };
   window.feedReloads = [];
   window.defineHomeFeeds = () => {
@@ -834,12 +837,19 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         this.addEventListener("click", (event) => {
           const wrapper = event.composedPath()
             .find((node) => node instanceof HTMLSpanElement && node.dataset.i);
-          if (!wrapper) return;
-          this.setAttribute("pageindex", wrapper.dataset.i);
-          for (const tab of this.querySelectorAll(":scope > [slot]")) {
-            tab.toggleAttribute("faceplate-tab-selected", tab.slot === `page-${wrapper.dataset.i}`);
-          }
+          if (wrapper) this.select(wrapper.dataset.i);
         });
+      }
+
+      connectedCallback() {
+        queueMicrotask(() => this.select(this.getAttribute("pageindex")));
+      }
+
+      select(index) {
+        this.setAttribute("pageindex", index);
+        for (const tab of this.querySelectorAll(":scope > [slot]")) {
+          tab.toggleAttribute("faceplate-tab-selected", tab.slot === `page-${index}`);
+        }
       }
     });
     customElements.define("shreddit-feed-tabs", class extends HTMLElement {
@@ -896,7 +906,6 @@ button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       tab.slot = `page-${index + 1}`;
       tab.setAttribute("role", "tab");
       tab.setAttribute("data-feed-token", token);
-      tab.toggleAttribute("faceplate-tab-selected", index === 0);
       tab.textContent = label;
       group.append(tab);
     });

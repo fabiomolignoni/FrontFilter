@@ -15,6 +15,10 @@ Notable changes to FrontFilter, newest first.
 - A post's **Block** button no longer disappears once the pointer has
   rested on the post's subreddit: it had moved into the subreddit's card
   that Reddit shows then, and hid with it.
+- Home's For You feed shows its posts again with the **scroll limit** on.
+  Opening reddit.com showed none: Reddit marks the tab selected only after
+  the feed has shown, and the limit took the mark for a switch of feed and
+  waited for posts that never came.
 
 ## 3.1.0 - 2026-11-24
 

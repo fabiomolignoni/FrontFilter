@@ -905,7 +905,7 @@ class PageTests:
         self.open_home_feeds(define=False, blockForYou=True)
         self.pause(300)
         self.assertEqual(self.js("return homeFeedsState()"), {
-            "tabs": ["following"], "selected": "for-you", "reloads": [], "seen": [],
+            "tabs": ["following"], "selected": None, "reloads": [], "seen": [],
         })
         # Defining them changes nothing on the page that FrontFilter would see.
         self.js("defineHomeFeeds()")
@@ -939,6 +939,21 @@ class PageTests:
             self.js("return document.querySelector('.frontfilter-feed-controls [role=status]').textContent"),
             "2 posts shown · Limit reached",
         )
+
+    def test_scroll_limit_keeps_counting_for_you_once_reddit_marks_its_tab(self):
+        # Reddit marks the tab selected only once its scripts run, after
+        # the feed's first posts have shown: For You stays on them.
+        self.open_home_feeds(define=False, limitInfiniteScroll=True, scrollLimit=2, scrollMode="fixed")
+        self.expect("ab")
+        self.assertIsNone(self.js("return homeFeedsState().selected"))
+        self.js("defineHomeFeeds()")
+        self.wait_until(lambda: self.js("return homeFeedsState().selected") == "for-you")
+        self.pause(300)
+        self.expect("ab")
+        self.assertEqual(self.js("return homeFeedsState().reloads"), [])
+        # The tabs still switch the feed the limit counts.
+        self.js("document.querySelector('#feed-tab-following').click()")
+        self.expect("de")
 
     def test_scroll_limit_starts_on_following_while_for_you_is_blocked(self):
         self.open_home_feeds(blockForYou=True, limitInfiniteScroll=True, scrollLimit=2, scrollMode="fixed")
