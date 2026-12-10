@@ -1617,6 +1617,54 @@ class PageTests:
         except Exception:
             self.fail(f"expected {expected}, got {self.js(buttons)}")
 
+    def test_post_page_block_button_and_one_time_undo(self):
+        # A post's page shows the post alone, which gets a button in its
+        # credit bar, before its status icons and overflow menu: Reddit
+        # shows a visitor logged out no Join there. The posts of the same
+        # subreddit after it get none, as in the subreddit's own feed.
+        self.open_thread()
+        buttons = (
+            "return Array.from(document.querySelectorAll('.frontfilter-block-subreddit'),"
+            " (button) => [button.closest('shreddit-post').id, button.dataset.subreddit])"
+        )
+        self.js(
+            "resetFeed([post('more', 'test', {credit: true}), post('other', 'alpha', {credit: true})]);"
+            " setThreadPost({credit: true})"
+        )
+        self.pause(300)
+        self.assertEqual(self.js(buttons), [])
+        self.configure(showBlockSubredditButton=True)
+        self.wait_until(lambda: self.js(buttons) == [["t3_thread", "test"], ["t3_other", "alpha"]])
+        placed = """
+            const button = document.querySelector('#t3_thread .frontfilter-block-subreddit');
+            const box = button.getBoundingClientRect();
+            const menu = document.querySelector('#pdp-credit-bar shreddit-post-overflow-menu').getBoundingClientRect();
+            return {
+              visible: box.width > 0 && box.height > 0,
+              group: button.parentElement === document.querySelector('#pdp-credit-bar').lastElementChild,
+              next: button.nextElementSibling.getAttribute('bundlename'),
+              beforeMenu: box.right <= menu.left,
+            };
+        """
+        expected = {"visible": True, "group": True, "next": "status_icons", "beforeMenu": True}
+        self.assertEqual(self.js(placed), expected)
+        # The subreddit's hover card, with a Join of its own, leaves it there.
+        self.js("hoverSubreddits()")
+        self.pause(300)
+        self.assertEqual(self.js(placed), expected)
+
+        # The page is one of the subreddit's: the block sends it to the
+        # block page, which offers the undo.
+        self.js("document.querySelector('#t3_thread .frontfilter-block-subreddit').click()")
+        self.wait_for_block_page("r/test is blocked")
+        self.pause(300)
+        self.assertTrue(self.driver.find_element("id", "undo-block").is_displayed())
+        self.driver.find_element("id", "undo-block").click()
+        self.wait_until(lambda: self.driver.execute_async_script(
+            "chrome.storage.local.get('blockedSubreddits')"
+            ".then((stored) => arguments[0](stored.blockedSubreddits))"
+        ) == [])
+
     def test_subreddit_header_block_button_and_one_time_undo(self):
         # On a subreddit's own page the button sits beside Create Post; the
         # block sends the page to the block page, which offers the undo.
