@@ -2,7 +2,7 @@
 
 Notable changes to FrontFilter, newest first.
 
-## Unreleased
+## 3.2.0 - 2026-12-10
 
 ### Added
 
