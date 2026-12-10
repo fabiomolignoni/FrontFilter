@@ -115,6 +115,15 @@ FrontFilter.createFeedLimiter = function ({ getSettings, isBlocked }) {
     return `${url.origin}${url.pathname.replace(/\/$/, "")}?${params}${tab ? `#${tab}` : ""}`;
   }
 
+  // Reddit's page marks none of Home's tabs: its scripts mark the one
+  // selected once they run, after the feed has shown. A key that gains a
+  // tab still names the feed a session, or a guard, started on.
+  function adoptTab(current) {
+    if (!current || current.key.includes("#")) return;
+    const now = key();
+    if (now.startsWith(`${current.key}#`)) current.key = now;
+  }
+
   // A session limits a feed with the settings it started with.
   function signature(config) {
     return `${config.scrollLimit}:${config.scrollMode}`;
@@ -607,6 +616,8 @@ FrontFilter.createFeedLimiter = function ({ getSettings, isBlocked }) {
     updateGate();
     detectBridge();
     if (!ready) return;
+    adoptTab(session);
+    adoptTab(guard);
     if (!enabled()) {
       navigation = null;
       stopSession();
